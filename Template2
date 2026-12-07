@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cosmos</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      height: 400vh;
+      background: #090a0f;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+      z-index: 1;
+    }
+    .title-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2;
+      pointer-events: none;
+    }
+    h1 {
+      font-size: 4rem;
+      font-weight: 600;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      text-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="title-screen">
+    <h1>Cosmos</h1>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let w, h, cx, cy;
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      cx = w / 2;
+      cy = h / 2;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const mouse = { x: null, y: null, tx: 0, ty: 0 };
+    let lastScroll = window.scrollY;
+    let scrollVel = 0;
+
+    window.addEventListener('mousemove', e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.tx = (e.clientX - cx) * 0.12;
+      mouse.ty = (e.clientY - cy) * 0.12;
+    });
+    window.addEventListener('mouseleave', () => { mouse.x = null; mouse.y = null; });
+    window.addEventListener('scroll', () => {
+      scrollVel += (window.scrollY - lastScroll) * 0.35;
+      lastScroll = window.scrollY;
+    });
+
+    const stars = Array.from({ length: 260 }, () => ({
+      x: (Math.random() - 0.5) * w * 2.5,
+      y: (Math.random() - 0.5) * h * 2.5,
+      z: Math.random() * 1000,
+      size: Math.random() * 2 + 0.8,
+      vx: 0,
+      vy: 0
+    }));
+
+    let px = 0, py = 0;
+    function loop() {
+      ctx.clearRect(0, 0, w, h);
+      scrollVel *= 0.9;
+      px += (mouse.tx - px) * 0.08;
+      py += (mouse.ty - py) * 0.08;
+
+      for (const s of stars) {
+        s.z -= scrollVel;
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.92;
+        s.vy *= 0.92;
+
+        if (s.z < 1) s.z += 1000;
+        if (s.z > 1000) s.z -= 1000;
+
+        const scale = 400 / (400 + s.z);
+        const sx = cx + (s.x - px) * scale;
+        const sy = cy + (s.y - py) * scale;
+        const r = Math.max(0.5, s.size * scale * 2);
+
+        if (mouse.x !== null) {
+          const dx = sx - mouse.x;
+          const dy = sy - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 160 && dist > 0) {
+            const force = ((160 - dist) / 160) * 3.5;
+            s.vx += (dx / dist) * force;
+            s.vy += (dy / dist) * force;
+          }
+        }
+
+        ctx.globalAlpha = 1 - s.z / 1000;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
